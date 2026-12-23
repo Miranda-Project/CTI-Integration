@@ -1,0 +1,26 @@
+# Git data
+.git
+.gitignore
+
+# Environment and sample files
+.env
+.env.sample
+
+# Documentation
+README.md
+
+# Dev/CI configs
+docker-compose.dev.yml
+renovate.json
+
+# Python/node cache
+__pycache__/
+*.pyc
+node_modules/
+npm-debug.log
+
+# System/IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

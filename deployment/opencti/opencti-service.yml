@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencti
+  namespace: sph
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: opencti.example.com
+spec:
+  type: LoadBalancer
+  selector:
+    app: opencti
+  ports:
+    - port: 8080
+      name: http
+      protocol: TCP
+      targetPort: 8080

@@ -1,0 +1,134 @@
+stages:
+  - test
+  - build
+  - scan
+  - deploy
+
+variables:
+  OWASP_REGISTRY_IMAGE: "$CI_REGISTRY_IMAGE/owasp-to-opencti"
+  OPENCTI_REGISTRY_IMAGE: "$CI_REGISTRY_IMAGE/opencti-to-misp"
+  MISP_API_REGISTRY_IMAGE: "$CI_REGISTRY_IMAGE/misp-api"
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  GITOPS_PROJECT_PATH: "miranda/miranda-gitops.git"
+
+# --- 1. Test Stage ---
+unit-tests:
+  stage: test
+  image: python:3.10-slim
+  script:
+    - echo "No Tests"
+  allow_failure: true
+
+# --- 2. Build Stage ---
+build-and-push-owasp-to-opencti:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - echo "Building owasp-to-opencti image..."
+    - >
+      /kaniko/executor
+      --context "$CI_PROJECT_DIR/owasp-to-opencti"
+      --dockerfile "$CI_PROJECT_DIR/owasp-to-opencti/Dockerfile"
+      --destination "$OWASP_REGISTRY_IMAGE:$IMAGE_TAG"
+      --skip-tls-verify
+
+build-and-push-opencti-to-misp:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - echo "Building opencti-to-misp image..."
+    - >
+      /kaniko/executor
+      --context "$CI_PROJECT_DIR/opencti-to-misp"
+      --dockerfile "$CI_PROJECT_DIR/opencti-to-misp/Dockerfile"
+      --destination "$OPENCTI_REGISTRY_IMAGE:$IMAGE_TAG"
+      --skip-tls-verify
+
+build-and-push-misp-api:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - echo "Building misp-api image..."
+    - >
+      /kaniko/executor
+      --context "$CI_PROJECT_DIR/misp-api"
+      --dockerfile "$CI_PROJECT_DIR/misp-api/Dockerfile"
+      --destination "$MISP_API_REGISTRY_IMAGE:$IMAGE_TAG"
+      --skip-tls-verify
+
+# --- 3. Scan Stage ---
+scan-first-image:
+  stage: scan
+  image: aquasec/trivy:latest
+  needs: ["build-and-push-owasp-to-opencti"]
+  allow_failure: true
+  script: |
+    echo "Scanning image $OWASP_REGISTRY_IMAGE:$IMAGE_TAG"
+    trivy image \
+        --exit-code 1 \
+        --severity CRITICAL \
+        --username "$CI_REGISTRY_USER" \
+        --password "$CI_REGISTRY_PASSWORD" \
+        "$OWASP_REGISTRY_IMAGE:$IMAGE_TAG"
+
+scan-second-image:
+  stage: scan
+  image: aquasec/trivy:latest
+  needs: ["build-and-push-opencti-to-misp"]
+  allow_failure: true
+  script: |
+    echo "Scanning image $OPENCTI_REGISTRY_IMAGE:$IMAGE_TAG"
+    trivy image \
+        --exit-code 1 \
+        --severity CRITICAL \
+        --username "$CI_REGISTRY_USER" \
+        --password "$CI_REGISTRY_PASSWORD" \
+        "$OPENCTI_REGISTRY_IMAGE:$IMAGE_TAG"
+
+scan-third-image:
+  stage: scan
+  image: aquasec/trivy:latest
+  needs: ["build-and-push-misp-api"]
+  allow_failure: true
+  script: |
+    echo "Scanning image $MISP_API_REGISTRY_IMAGE:$IMAGE_TAG"
+    trivy image \
+        --exit-code 1 \
+        --severity CRITICAL \
+        --username "$CI_REGISTRY_USER" \
+        --password "$CI_REGISTRY_PASSWORD" \
+        "$MISP_API_REGISTRY_IMAGE:$IMAGE_TAG"
+
+# --- 4. Deploy Stage ---
+update-gitops-deployment:
+  stage: deploy
+  image: alpine:latest
+  needs: ["build-and-push-owasp-to-opencti", "build-and-push-opencti-to-misp", "build-and-push-misp-api"]
+  variables:
+    GIT_USER_NAME: "GitLab CI Bot"
+    GIT_USER_EMAIL: "gitlab-ci@example.com"
+  before_script:
+    - apk add --no-cache git ca-certificates
+    - update-ca-certificates
+    - git config --global user.name "$GIT_USER_NAME"
+    - git config --global user.email "$GIT_USER_EMAIL"
+    - 'if [ -z "${GITOPS_PAT:-}" ]; then echo "ERROR: GITOPS_PAT is empty or not set."; exit 1; fi'
+  script:
+    - GITOPS_REPO_HTTPS="https://oauth2:${GITOPS_PAT}@${CI_SERVER_HOST}/${GITOPS_PROJECT_PATH}"
+    - git clone "$GITOPS_REPO_HTTPS" miranda-gitops
+    - cd miranda-gitops
+    - 'sed -i "s|\(image: .*/owasp-to-opencti:\).*|\1$IMAGE_TAG|" cti-integration/owasp-to-opencti/owasp-to-opencti-stateful.yml'
+    - 'sed -i "s|\(image: .*/opencti-to-misp:\).*|\1$IMAGE_TAG|" cti-integration/opencti-to-misp/opencti-to-misp-stateful.yml'
+    - 'sed -i "s|\(image: .*/misp-api:\).*|\1$IMAGE_TAG|" cti-integration/misp-api/misp-api-stateful.yml'
+    - git add cti-integration/owasp-to-opencti/owasp-to-opencti-stateful.yml
+    - git add cti-integration/opencti-to-misp/opencti-to-misp-stateful.yml
+    - git add cti-integration/misp-api/misp-api-stateful.yml
+    - git diff --cached --quiet && echo "No image tag changes detected." && exit 0
+    - 'git commit -m "ci: update image tags for cti-integration"'
+    - git push origin HEAD:main

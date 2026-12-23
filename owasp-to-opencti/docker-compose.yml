@@ -1,0 +1,12 @@
+services:
+  owasp-to-opencti:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: owasp-to-opencti
+    env_file:
+      - ../.env
+    volumes:
+      - ./config.yml:/app/config.yml
+    # restart: always
+    command: ["python", "connector.py"]

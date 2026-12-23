@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: owasp-config
+  namespace: sph
+data:
+  config.yml: |
+    http:
+      verify_ssl: "false"
+
+    opencti:
+      url:  "http://opencti:8080"
+      token: "REPLACE_ME"
+
+    connector:
+      id: "2f1d60e2-9abc-4b1d-b6ae-567f55c5bb99"
+      type: "EXTERNAL_IMPORT"
+      name: "OWASP Top 10 Live Sync Connector"
+      scope: "OWASP"
+      confidence: "70"
+      update_existing_data: "true"
+      interval: "1800"
+      log_level: "info"

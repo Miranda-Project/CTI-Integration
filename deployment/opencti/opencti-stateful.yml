@@ -1,0 +1,182 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: opencti
+  namespace: sph
+spec:
+  serviceName: opencti
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencti
+  template:
+    metadata:
+      labels:
+        app: opencti
+    spec:
+      initContainers:
+      - name: wait-for-dependencies
+        image: busybox:1.36
+        command:
+          - sh
+          - -c
+          - |
+            echo "Waiting for Elasticsearch..."
+            until nc -z elasticsearch 9200; do echo "Waiting for Elasticsearch..."; sleep 5; done;
+            echo "Waiting for Redis..."
+            until nc -z opencti-redis 6379; do echo "Waiting for Redis..."; sleep 5; done;
+            echo "Waiting for RabbitMQ..."
+            until nc -z rabbitmq 5672; do echo "Waiting for RabbitMQ..."; sleep 5; done;
+            echo "Waiting for MinIO..."
+            until nc -z minio 9000; do echo "Waiting for MinIO..."; sleep 5; done;
+            echo "All dependencies are ready."
+      containers:
+      - name: opencti
+        image: opencti/platform:6.7.5
+        env:
+          - name: NODE_OPTIONS
+            value: "--max-old-space-size=2048"
+          - name: APP__PORT
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_PORT
+          - name: APP__BASE_URL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_BASE_URL
+          - name: APP__ADMIN__EMAIL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_ADMIN_EMAIL
+          - name: APP__ADMIN__PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: miranda-secret
+                key: OPENCTI_ADMIN_PASSWORD
+          - name: ELASTICSEARCH__REQUEST_TIMEOUT
+            value: "60000"
+          - name: APP__ADMIN__TOKEN
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_ADMIN_TOKEN
+          - name: APP__APP_LOGS__LOGS_LEVEL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: APP__APP_LOGS__LOGS_LEVEL
+          - name: REDIS__HOSTNAME
+            value: "opencti-redis"
+          - name: REDIS__PORT
+            value: "6379"
+          - name: ELASTICSEARCH__URL
+            value: "http://elasticsearch:9200"
+          - name: ELASTICSEARCH__NUMBER_OF_REPLICAS
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: ELASTICSEARCH__NUMBER_OF_REPLICAS
+          - name: MINIO__ENDPOINT
+            value: "minio"
+          - name: MINIO__PORT
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: MINIO_PORT
+          - name: MINIO__USE_SSL
+            value: "false"
+          - name: MINIO__ACCESS_KEY
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: MINIO_ROOT_USER
+          - name: MINIO__SECRET_KEY
+            valueFrom:
+              secretKeyRef:
+                name: miranda-secret
+                key: MINIO_ROOT_PASSWORD
+          - name: RABBITMQ__HOSTNAME
+            value: "rabbitmq"
+          - name: RABBITMQ__PORT
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: RABBIT_PORT
+          - name: RABBITMQ__PORT_MANAGEMENT
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: RABBIT_MGMT_PORT
+          - name: RABBITMQ__MANAGEMENT_SSL
+            value: "false"
+          - name: RABBITMQ__USERNAME
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: RABBITMQ_DEFAULT_USER
+          - name: RABBITMQ__PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: miranda-secret
+                key: RABBITMQ_DEFAULT_PASS
+          - name: SMTP__HOSTNAME
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: SMTP_HOSTNAME
+          - name: SMTP__PORT
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: SMTP_PORT
+          - name: PROVIDERS__LOCAL__STRATEGY
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: PROVIDERS__LOCAL__STRATEGY
+          - name: APP__HEALTH_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: miranda-secret
+                key: OPENCTI_HEALTHCHECK_ACCESS_KEY
+        ports:
+        - containerPort: 8080
+          name: http
+        resources:
+          requests:
+            memory: 2Gi
+            cpu: "1"
+          limits:
+            memory: 4Gi
+            cpu: "2"
+        # The health_access_key in both probes below must match
+        # OPENCTI_HEALTHCHECK_ACCESS_KEY in miranda-secret.
+        livenessProbe:
+          httpGet:
+            path: /health?health_access_key=REPLACE_ME
+            port: 8080
+          initialDelaySeconds: 300
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 5
+        readinessProbe:
+          httpGet:
+            path: /health?health_access_key=REPLACE_ME
+            port: 8080
+          initialDelaySeconds: 100
+          periodSeconds: 10
+        volumeMounts:
+        - name: opencti-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: opencti-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: nfs-storage
+      resources:
+        requests:
+          storage: 10Gi

@@ -1,0 +1,22 @@
+connector:
+  id: ${CONNECTOR_MISP_ID}
+  type: ${CONNECTOR_MISP_TYPE}
+  name: ${CONNECTOR_MISP_NAME}
+  scope: ${CONNECTOR_MISP_SCOPE}
+  confidence_level: 70
+  update_existing_data: true
+  interval: ${MISP_INTERVAL}
+
+opencti:
+  url: ${OPENCTI_BASE_URL}
+  token: ${OPENCTI_ADMIN_TOKEN}
+
+misp:
+  url: ${MISP_URL}
+  key: ${MISP_API_KEY}
+  ssl_verify: ${MISP_VERIFY_SSL}
+  create_report: true
+  create_note: false
+  create_indicator: true
+  import_tags_as_labels: true
+  import_tags_as_external_references: false

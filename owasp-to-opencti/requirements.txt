@@ -1,0 +1,5 @@
+pycti==6.7.5
+beautifulsoup4
+requests
+pyyaml
+certifi

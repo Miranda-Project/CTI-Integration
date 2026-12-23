@@ -1,0 +1,46 @@
+<div class="overflow-auto rounded-xl border border-gray-200">
+  <table class="w-full text-sm">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="text-left p-3">ID</th>
+        <th class="text-left p-3">Name</th>
+        <th class="text-left p-3">URL</th>
+        <th class="text-left p-3">Provider</th>
+        <th class="text-left p-3">Enabled</th>
+        <th class="text-left p-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% if not feeds %}
+      <tr><td class="p-3" colspan="6">No feeds yet.</td></tr>
+    {% endif %}
+    {% for f in feeds %}
+      <tr class="border-t">
+        <td class="p-3">{{ f.id }}</td>
+        <td class="p-3 font-medium">{{ f.name }}</td>
+        <td class="p-3 max-w-[18rem] truncate" title="{{ f.url }}">{{ f.url }}</td>
+        <td class="p-3">{{ f.provider or "—" }}</td>
+        <td class="p-3">{{ (f.enabled or false) | string }}</td>
+        <td class="p-3">
+          <div class="flex gap-2">
+            <form hx-post="/ui/feeds/{{ f.id }}/fetch" hx-target="#notices" hx-swap="beforeend">
+              <button class="px-3 py-1 rounded-xl text-sm bg-gray-100 hover:bg-gray-200" type="submit">Fetch</button>
+            </form>
+            {% if f.enabled %}
+              <form hx-post="/ui/feeds/{{ f.id }}/toggle" hx-target="#notices" hx-swap="beforeend">
+                <input type="hidden" name="enable" value="false">
+                <button class="px-3 py-1 rounded-xl text-sm bg-red-600 text-white hover:bg-red-700" type="submit">Disable</button>
+              </form>
+            {% else %}
+              <form hx-post="/ui/feeds/{{ f.id }}/toggle" hx-target="#notices" hx-swap="beforeend">
+                <input type="hidden" name="enable" value="true">
+                <button class="px-3 py-1 rounded-xl text-sm bg-black text-white" type="submit">Enable</button>
+              </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

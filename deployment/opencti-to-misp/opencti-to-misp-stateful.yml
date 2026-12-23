@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: opencti-to-misp
+  namespace: sph
+spec:
+  serviceName: "opencti-to-misp"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencti-to-misp
+  template:
+    metadata:
+      labels:
+        app: opencti-to-misp
+    spec:
+      containers:
+        - name: opencti-to-misp
+          image: registry.example.com/miranda/cti-integration/opencti-to-misp:v1.0
+          command: ["python", "opencti_to_misp.py"]
+          env:
+            - name: MISP_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_URL
+            - name: OPENCTI_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: OPENCTI_URL
+            - name: MISP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: miranda-secret
+                  key: MISP_API_KEY
+            - name: OPENCTI_TOKEN
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: OPENCTI_TOKEN
+          volumeMounts:
+            - name: app-data
+              mountPath: /app/data
+      imagePullSecrets:
+        - name: sph-pull-registry
+      volumes:
+        - name: app-data
+          persistentVolumeClaim:
+            claimName: opencti-to-misp-pvc

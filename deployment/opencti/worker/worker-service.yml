@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: worker
+  namespace: sph
+spec:
+  type: ClusterIP
+  selector:
+    app: worker
+  ports:
+    - port: 8080
+      name: worker-port

@@ -1,0 +1,8 @@
+name: threat-feeds
+
+include:
+  - path: ./misp/docker-compose.yml
+  - path: ./misp-api/docker-compose.yml
+  - path: ./opencti-to-misp/docker-compose.yml
+  - path: ./opencti-docker/docker-compose.yml
+  - path: ./owasp-to-opencti/docker-compose.yml

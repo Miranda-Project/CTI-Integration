@@ -1,0 +1,19 @@
+# Git and CI
+.git
+.github
+.gitignore
+
+# Documentation
+docs
+README.md
+LICENSE
+SECURITY.md
+
+# Local and logs
+logrotate
+*.log
+
+# Dev caches
+__pycache__/
+*.pyc
+*.pyo

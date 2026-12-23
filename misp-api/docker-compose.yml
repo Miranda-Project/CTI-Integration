@@ -1,0 +1,18 @@
+services:
+  misp_api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: misp_api
+    ports:
+      - "${MISP_API_PORT}:8000"
+    env_file:
+      - ../.env
+    environment:
+      - PORT=${MISP_API_PORT}
+      - APP_MODULE=main:app
+      - APP_FILE=main.py
+      - GUNICORN_CMD_ARGS=-k uvicorn.workers.UvicornWorker	
+      - MISP_URL=${MISP_URL}
+      - MISP_API_KEY=${MISP_API_KEY}
+    restart: unless-stopped

@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: misp-api
+  namespace: sph
+spec:
+  serviceName: "misp-api"    # Headless service
+  replicas: 1                # Αύξησέ το αν θέλεις περισσότερα pods
+  selector:
+    matchLabels:
+      app: misp-api
+  template:
+    metadata:
+      labels:
+        app: misp-api
+    spec:
+      containers:
+      - name: misp-api
+        image: registry.example.com/miranda/cti-integration/misp-api:v1.4
+        ports:
+        - containerPort: 8000
+        env:
+        - name: MISP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: MISP_PORT
+        - name: MISP_EMAIL
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: MISP_EMAIL
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: PORT
+        - name: APP_MODULE
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: APP_MODULE
+        - name: APP_FILE
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: APP_FILE
+        - name: GUNICORN_CMD_ARGS
+          valueFrom:
+            configMapKeyRef:
+              name: miranda-config
+              key: GUNICORN_CMD_ARGS
+        - name: MISP_URL
+          value: http://misp:80
+        - name: MISP_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: miranda-secret
+              key: MISP_API_KEY
+        volumeMounts:
+        - name: misp-data
+          mountPath: /app/data   # Αν θες persistent storage
+      imagePullSecrets:
+        - name: sph-pull-registry
+  volumeClaimTemplates:
+  - metadata:
+      name: misp-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      resources:
+        requests:
+          storage: 5Gi

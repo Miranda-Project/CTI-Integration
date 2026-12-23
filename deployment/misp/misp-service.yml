@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: misp
+  namespace: sph
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: misp.example.com
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    app: misp

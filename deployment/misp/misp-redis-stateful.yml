@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: misp-redis
+  namespace: sph
+spec:
+  serviceName: "misp-redis"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: misp-redis
+  template:
+    metadata:
+      labels:
+        app: misp-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+      volumes:
+        - name: redis-data
+          persistentVolumeClaim:
+            claimName: misp-redis-data

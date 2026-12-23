@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: connector-export-file-stix
+  namespace: sph
+spec:
+  serviceName: connector-export-file-stix
+  replicas: 1
+  selector:
+    matchLabels:
+      app: connector-export-file-stix
+  template:
+    metadata:
+      labels:
+        app: connector-export-file-stix
+    spec:
+      containers:
+      - name: connector-export-file-stix
+        image: opencti/connector-export-file-stix:6.7.5
+        env:
+          - name: OPENCTI_URL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_BASE_URL
+          - name: OPENCTI_TOKEN
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_ADMIN_TOKEN
+          - name: CONNECTOR_ID
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: CONNECTOR_EXPORT_FILE_STIX_ID
+          - name: CONNECTOR_TYPE
+            value: "INTERNAL_EXPORT_FILE"
+          - name: CONNECTOR_NAME
+            value: "ExportFileStix2"
+          - name: CONNECTOR_SCOPE
+            value: "application/json"
+          - name: CONNECTOR_LOG_LEVEL
+            value: "info"

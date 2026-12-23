@@ -1,0 +1,11 @@
+services:
+  opencti_to_misp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: opencti_to_misp
+    env_file: 
+      - ../.env
+    volumes:
+      - ./:/app
+    command: ["python", "opencti_to_misp.py"]

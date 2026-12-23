@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana
+  namespace: sph
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: kibana.example.com
+spec:
+  type: LoadBalancer
+  selector:
+    app: kibana
+  ports:
+  - port: 80
+    targetPort: 5601

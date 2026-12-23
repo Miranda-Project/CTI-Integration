@@ -1,0 +1,14 @@
+pymisp
+lief
+python-magic
+plyara
+pyzmq
+redis
+hiredis
+ordered-set
+pytz
+pydeep2
+simplejson
+orjson
+stix2-patterns>=1.2.0
+jinja2

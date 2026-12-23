@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: opencti-redis
+  namespace: sph
+spec:
+  serviceName: opencti-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app: opencti-redis
+  template:
+    metadata:
+      labels:
+        app: opencti-redis
+    spec:
+      containers:
+      - name: redis
+        image: redis:8.0.3
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          exec:
+            command: ["redis-cli","ping"]
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          exec:
+            command: ["redis-cli","ping"]
+          initialDelaySeconds: 15
+          periodSeconds: 20
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: redis-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: nfs-storage
+      resources:
+        requests:
+          storage: 5Gi

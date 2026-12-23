@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>MISP Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body class="bg-gray-50">
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/80 border-b border-black/5">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl font-semibold">MISP Dashboard</h1>
+      <span class="text-xs text-gray-500">FastAPI UI</span>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 hidden items-center justify-center bg-black/40 z-50"
+       onclick="if(event.target.id==='modal'){ closeModal(); }">
+    <div class="bg-white max-w-3xl w-[90vw] rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-semibold">Event</h3>
+        <button class="px-2 py-1 rounded hover:bg-gray-100" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body" class="max-h-[70vh] overflow-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    function openModal() {
+      const m = document.getElementById('modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeModal() {
+      const m = document.getElementById('modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      document.getElementById('modal-body').innerHTML = '';
+    }
+    document.body.addEventListener('htmx:afterSwap', function (e) {
+      if (e.detail.target && e.detail.target.id === 'modal-body') {
+        openModal();
+      }
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  </script>
+</body>
+</html>

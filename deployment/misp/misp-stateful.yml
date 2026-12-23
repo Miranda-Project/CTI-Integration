@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: misp
+  namespace: sph
+spec:
+  serviceName: "misp"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: misp
+  template:
+    metadata:
+      labels:
+        app: misp
+    spec:
+      containers:
+        - name: misp
+          image: ghcr.io/nukib/misp:latest
+          env:
+            # Από ConfigMap
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MYSQL_HOST
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MYSQL_DATABASE
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: REDIS_HOST
+            - name: MISP_UUID
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_UUID
+            - name: MISP_ORG
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_ORG
+            - name: MISP_EMAIL
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_EMAIL
+            - name: MISP_BASEURL
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_BASEURL
+            - name: MYSQL_LOGIN
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MYSQL_USER
+#            - name: HOST
+#              valueFrom:
+#                configMapKeyRef:
+#                  name: miranda-config
+#                  key: HOST
+            - name: MISP_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_HOST
+
+            - name: MISP_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: miranda-config
+                  key: MISP_PORT
+            
+            # Από Secret
+            - name: ZEROMQ_ENABLED
+              value: "yes"
+            - name: MISP_MODULE_URL
+              value: http://misp-modules
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: miranda-secret
+                  key: MYSQL_PASSWORD
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: miranda-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: SECURITY_SALT
+              valueFrom:
+                secretKeyRef:
+                  name: miranda-secret
+                  key: SECURITY_SALT
+          # envFrom:
+          #   - configMapRef:
+          #       name: misp-config
+          #   - secretRef:
+          #       name: misp-secret
+          volumeMounts:
+            - name: misp-logs
+              mountPath: /var/www/MISP/app/tmp/logs/
+            - name: misp-certs
+              mountPath: /var/www/MISP/app/files/certs/
+            - name: misp-attachments
+              mountPath: /var/www/MISP/app/attachments/
+            - name: misp-img-orgs
+              mountPath: /var/www/MISP/app/files/img/orgs/
+            - name: misp-img-custom
+              mountPath: /var/www/MISP/app/files/img/custom/
+            - name: misp-gnupg
+              mountPath: /var/www/MISP/.gnupg/
+          securityContext:
+            capabilities:
+              drop: ["NET_RAW","SYS_CHROOT","MKNOD","AUDIT_WRITE","SETFCAP"]
+          ports:
+            - containerPort: 8082
+      volumes:
+        - name: misp-logs
+          persistentVolumeClaim:
+            claimName: misp-logs
+        - name: misp-certs
+          persistentVolumeClaim:
+            claimName: misp-certs
+        - name: misp-attachments
+          persistentVolumeClaim:
+            claimName: misp-attachments
+        - name: misp-img-orgs
+          persistentVolumeClaim:
+            claimName: misp-img-orgs
+        - name: misp-img-custom
+          persistentVolumeClaim:
+            claimName: misp-img-custom
+        - name: misp-gnupg
+          persistentVolumeClaim:
+            claimName: misp-gnupg

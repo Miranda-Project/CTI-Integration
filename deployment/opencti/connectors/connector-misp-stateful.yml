@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: connector-misp
+  namespace: sph
+spec:
+  serviceName: connector-misp
+  replicas: 1
+  selector:
+    matchLabels:
+      app: connector-misp
+  template:
+    metadata:
+      labels:
+        app: connector-misp
+    spec:
+      containers:
+      - name: connector-misp
+        image: opencti/connector-misp:6.7.5
+        env:
+          - name: OPENCTI_URL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_BASE_URL
+          - name: OPENCTI_TOKEN
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: OPENCTI_ADMIN_TOKEN
+          - name: CONNECTOR_ID
+            value: "4f8c36ea-89b7-4c75-bf1a-1e3c01a2c16b"
+          - name: CONNECTOR_TYPE
+            value: "EXTERNAL_IMPORT"
+          - name: CONNECTOR_NAME
+            value: "MISP"
+          - name: CONNECTOR_SCOPE
+            value: "misp"
+          - name: CONNECTOR_LOG_LEVEL
+            value: "info"
+          - name: MISP_URL
+            valueFrom:
+              configMapKeyRef:
+                name: miranda-config
+                key: MISP_URL
+          - name: MISP_KEY
+            valueFrom:
+              secretKeyRef:
+                name: miranda-secret
+                key: MISP_API_KEY
+          - name: MISP_SSL_VERIFY
+            value: "false"
+          - name: MISP_CREATE_REPORTS
+            value: "true"
+          - name: MISP_REPORT_CLASS
+            value: "MISP event"
+          - name: MISP_IMPORT_FROM_DATE
+            value: "2000-01-01"
+          - name: MISP_INTERVAL
+            value: "3600"
+        livenessProbe:
+          exec:
+            command: ["curl","-f","http://localhost:8080/health"]
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        volumeMounts:
+        - name: misp-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: misp-data
+    spec:
+      accessModes: ["ReadWriteOnce"]
+      storageClassName: nfs-storage
+      resources:
+        requests:
+          storage: 5Gi

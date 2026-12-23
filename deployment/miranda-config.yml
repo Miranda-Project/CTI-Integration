@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: miranda-config
+  namespace: sph
+data:
+  MISP_PORT: "80"
+  MISP_HOST: "misp.example.com"
+  MISP_BASEURL: "http://misp.example.com:80"
+
+  MYSQL_DATABASE: "misp"
+  MYSQL_USER: "misp"
+  MYSQL_HOST: "misp-mysql"
+  REDIS_HOST: "misp-redis"
+
+  MISP_EMAIL: "admin@example.com"
+  MISP_UUID: "0a674a5a-c4cb-491d-80cf-5adb48b5c1cd"
+  MISP_ORG: "Testing Org"
+
+  # Extra MISP / module config merged from misp-config
+  MISP_MODULE_URL: "http://misp-modules"
+  ZEROMQ_ENABLED: "yes"
+  SYSLOG_ENABLED: "no"
+  ECS_LOG_ENABLED: "yes"
+  MISP_DEBUG: "yes"
+
+  MISP_API_PORT: "8000"
+  # In-cluster URL for services/pods to reach MISP
+  MISP_URL: "http://misp:80"
+
+  OPENCTI_PORT: "8080"
+  OPENCTI_BASE_URL: "http://opencti:8080"
+  OPENCTI_ADMIN_EMAIL: "admin@opencti.io"
+  OPENCTI_ADMIN_TOKEN: "REPLACE_ME"
+  OPENCTI_HEALTHCHECK_ACCESS_KEY: "REPLACE_ME"
+
+  MINIO_ROOT_USER: "opencti"
+  RABBITMQ_DEFAULT_USER: "opencti"
+
+  SMTP_HOSTNAME: "localhost"
+  ELASTIC_MEMORY_SIZE: "4G"
+
+  CONNECTOR_EXPORT_FILE_STIX_ID: "dd817c8b-abae-460a-9ebc-97b15517e0e6"
+  CONNECTOR_EXPORT_FILE_CSV_ID: "7ba187fb-fde8-4063-92b5-c3da34066dd7"
+  CONNECTOR_EXPORT_FILE_TXT_ID: "ca715d9c-bd64-4351-91db-33a8d728a58b"
+  CONNECTOR_IMPORT_FILE_STIX_ID: "72327164-db35-482b-b5d6-a3a5f76b845f"
+  CONNECTOR_IMPORT_DOCUMENT_ID: "c39708fa-ceb4-4497-a381-20b7256f56f0"
+  CONNECTOR_ANALYSIS_ID: "4dffd77c-ec11-4abe-bca7-fd997f9f7a36"
+  CONNECTOR_MISP_ID: "4f8c36ea-89b7-4c75-bf1a-1e3c01a2c16b"
+  CONNECTOR_MISP_TYPE: "EXTERNAL_IMPORT"
+  CONNECTOR_MISP_NAME: "MISP"
+  CONNECTOR_MISP_SCOPE: "misp"
+  MISP_INTERVAL: "3600"
+  MISP_VERIFY_SSL: "false"
+
+#  OPENCTI_MISP_PORT: "8100"
+  OPENCTI_URL: "http://opencti:8080"
+  OPENCTI_TOKEN: "REPLACE_ME"
+
+  MISP_DISTRIBUTION: "3"
+  MISP_THREAT_LEVEL_ID: "4"
+  MISP_ANALYSIS: "0"
+  EVENT_TITLE: "OWASP Top 10: {name}"
+
+  OWASP_OPENCTI_CONNECTOR_ID: "2f1d60e2-9abc-4b1d-b6ae-567f55c5bb99"
+  OWASP_OPENCTI_CONNECTOR_NAME: "OWASP Top 10 Live Sync Connector"
+  OWASP_OPENCTI_CONNECTOR_TYPE: "EXTERNAL_IMPORT"
+  OWASP_OPENCTI_SCOPE: "OWASP"
+  OWASP_OPENCTI_CONFIDENCE: "70"
+  OWASP_OPENCTI_UPDATE_EXISTING: "true"
+  OWASP_OPENCTI_INTERVAL: "1800"
+  OWASP_OPENCTI_LOG_LEVEL: "info"
+  OWASP_OPENCTI_VERIFY_SSL: "false"
+
+  # Ports / small config values
+  MINIO_PORT: "9000"
+  MINIO_CONSOLE_PORT: "9001"
+  RABBIT_PORT: "5672"
+  RABBIT_MGMT_PORT: "15672"
+  SMTP_PORT: "25"
+  # OpenCTI specific
+  ELASTICSEARCH__NUMBER_OF_REPLICAS: "0"
+  APP__APP_LOGS__LOGS_LEVEL: "error"
+  PROVIDERS__LOCAL__STRATEGY: "LocalStrategy"
+
+  PORT: "8000"
+  APP_MODULE: "main:app"
+  APP_FILE: "main.py"
+  GUNICORN_CMD_ARGS: "-k uvicorn.workers.UvicornWorker"
+  PYTHON_FILE: "opencti_to_misp.py"

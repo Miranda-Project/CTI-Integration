@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencti-config
+  namespace: sph
+data:
+  # Ports / small config values
+  OPENCTI_PORT: "8080"
+  OPENCTI_BASE_URL: "http://opencti:8080"
+  MINIO_PORT: "9000"
+  MINIO_CONSOLE_PORT: "9001"
+  RABBIT_PORT: "5672"
+  RABBIT_MGMT_PORT: "15672"
+  SMTP_PORT: "25"
+  # OpenCTI specific
+  ELASTICSEARCH__NUMBER_OF_REPLICAS: "0"
+  APP__APP_LOGS__LOGS_LEVEL: "error"
+  PROVIDERS__LOCAL__STRATEGY: "LocalStrategy"

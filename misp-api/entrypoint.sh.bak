@@ -1,0 +1,27 @@
+    #!/usr/bin/env bash
+    set -e
+
+    # If gunicorn is installed, prefer it for production
+    python - <<'PY'
+import importlib.util, sys
+sys.exit(0 if importlib.util.find_spec("gunicorn") else 1)
+PY
+    if [ $? -eq 0 ]; then
+      exec gunicorn --worker-tmp-dir /dev/shm         --workers ${WORKERS:-2} --threads ${THREADS:-2}         --timeout ${TIMEOUT:-60}         --bind 0.0.0.0:${PORT:-8000}         ${APP_MODULE:-misp_api.main:app}
+    fi
+
+    # Else run as a plain Python script if present
+    if [ -f "${APP_FILE:-misp_api/main.py}" ]; then
+      exec python "${APP_FILE:-misp_api/main.py}"
+    fi
+
+    # Else run Flask dev server if FLASK_APP is configured
+    if [ -n "${FLASK_APP}" ]; then
+      exec flask run --host=0.0.0.0 --port=${PORT:-8000}
+    fi
+
+    echo "❌ Could not determine how to start the app.
+- If it's Flask or FastAPI with an 'app' object, set APP_MODULE (e.g., misp_api.main:app)
+- Or set APP_FILE to the Python file to run (e.g., misp_api/main.py)
+- Or set FLASK_APP and I'll use 'flask run'."
+    exit 1
